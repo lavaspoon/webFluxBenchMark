@@ -59,21 +59,22 @@ public class StreamingService {
             log.info("API 호출 시작 userId: {} - 스레드: {}", userId, Thread.currentThread().getName());
         }
 
-        return webClient.get()
-                .uri("https://jsonplaceholder.typicode.com/users/{id}", userId % 10 + 1)
-                .retrieve()
-                .bodyToMono(UserResponse.class)
-                .doOnNext(user -> {
+        // 실제 API 대신 5초 지연 시뮬레이션
+        return Mono.delay(Duration.ofSeconds(5))  // 5초 지연
+                .then(Mono.fromCallable(() -> {
                     if (userId <= 5) {
                         log.info("API 응답 받음 userId: {} - 스레드: {}", userId, Thread.currentThread().getName());
                     }
-                })
-                .map(user -> {
+
+                    // 가짜 응답 데이터 생성
+                    UserResponse fakeUser = new UserResponse(userId, "User" + userId, "user" + userId + "@example.com");
+
                     if (userId <= 5) {
                         log.info("응답 매핑 완료 userId: {} - 스레드: {}", userId, Thread.currentThread().getName());
                     }
-                    return new UserResponse(userId, user.getName(), user.getEmail());
-                })
+
+                    return fakeUser;
+                }))
                 .timeout(Duration.ofSeconds(10))
                 .onErrorReturn(new UserResponse(userId, "에러", "error@example.com"));
     }

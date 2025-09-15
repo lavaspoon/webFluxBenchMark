@@ -4,6 +4,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 import reactor.core.publisher.Mono;
+import reactor.core.scheduler.Schedulers;
 
 import java.util.List;
 
@@ -24,6 +25,7 @@ public class StreamingController {
 
         return streamingService.processUsersWithStreaming()
                 .collectList()
+                .publishOn(Schedulers.boundedElastic())  // 엘라스틱 바운디드 추가
                 .doOnNext(users -> {
                     log.info("Controller 완료 - 스레드: {}, 결과 수: {}",
                             Thread.currentThread().getName(), users.size());
